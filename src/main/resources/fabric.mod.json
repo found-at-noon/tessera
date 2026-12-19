@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "id": "tessera",
+  "version": "${version}",
+  "name": "Tessera",
+  "description": "A from-scratch chunk terrain renderer: worker-thread meshing, compact 16-byte indexed vertices, a custom GLSL shader and frustum culling.",
+  "authors": [
+    "you"
+  ],
+  "license": "MIT",
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "dev.tessera.TesseraClient"
+    ]
+  },
+  "mixins": [
+    {
+      "config": "tessera.mixins.json",
+      "environment": "client"
+    }
+  ],
+  "depends": {
+    "fabricloader": ">=0.16.0",
+    "minecraft": "1.21.1",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}

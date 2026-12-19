@@ -1,0 +1,15 @@
+{
+  "required": true,
+  "package": "dev.tessera.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "BuiltChunkMixin",
+    "SectionBuilderMixin",
+    "WorldMixin",
+    "WorldRendererAccessor",
+    "WorldRendererMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}
