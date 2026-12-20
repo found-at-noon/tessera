@@ -3,7 +3,7 @@
   "id": "tessera",
   "version": "${version}",
   "name": "Tessera",
-  "description": "A from-scratch chunk terrain renderer: worker-thread meshing, compact 16-byte indexed vertices, a custom GLSL shader and frustum culling.",
+  "description": "A from-scratch terrain renderer for Minecraft 1.21.1. Meshes terrain on worker threads and draws each area in a few large GPU calls. Replaces Sodium's chunk pipeline, so it can't run alongside Sodium or other chunk renderers.",
   "authors": [
     "you"
   ],
