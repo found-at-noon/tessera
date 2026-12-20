@@ -291,7 +291,18 @@ public final class TesseraRenderer {
             ClientWorld world = MinecraftClient.getInstance().world;
             if (world != null) {
                 WorldChunk chunk = world.getChunk(sx, sz);
+//? if >=1.21 {
                 if (chunk != null && !chunk.isSectionEmpty(sy)) {
+//?} else {
+                /*if (chunk != null) {
+                    int sectionIndex = chunk.sectionCoordToIndex(sy);
+                    if (sectionIndex < 0 || sectionIndex >= chunk.getSectionArray().length
+                            || chunk.getSection(sectionIndex).isEmpty()) {
+                        chunk = null;
+                    }
+                }
+                if (chunk != null) {
+                    *///?}
                     section = new RenderSection(sx, sy, sz, generation);
                     sections.put(key, section);
                     sectionAddVersion++;
@@ -1317,22 +1328,45 @@ public final class TesseraRenderer {
                     (float) (camZ - fz / (double) VertexFormat.POS_SCALE));
         }
 
+//? if >=1.21.4 {
+        /*net.minecraft.client.render.Fog fog = RenderSystem.getShaderFog();
+        program.setVec3("uFogColor", fog.red(), fog.green(), fog.blue());
+        program.setFloat("uFogAlpha", fog.alpha());
+        program.setFloat("uFogStart", fog.start());
+        program.setFloat("uFogEnd", fog.end());
+        program.setInt("uFogShape", fog.shape().getId());
+*///?} else {
         float[] fogColor = RenderSystem.getShaderFogColor();
         program.setVec3("uFogColor", fogColor[0], fogColor[1], fogColor[2]);
         program.setFloat("uFogAlpha", fogColor.length > 3 ? fogColor[3] : 1.0f);
         program.setFloat("uFogStart", RenderSystem.getShaderFogStart());
         program.setFloat("uFogEnd", RenderSystem.getShaderFogEnd());
         program.setInt("uFogShape", RenderSystem.getShaderFogShape().getId());
+        //?}
 
         // Bind the lightmap explicitly: the vertex shaders sample it per vertex (like
         // vanilla's terrain shaders), and the opaque pass runs before the solid layer's
         // own ENABLE_LIGHTMAP phase, and the translucent pass runs after entities.
+//? if >=1.21.4 {
+        /*// 1.21.4 records shader textures instead of binding them (ShaderProgram.bind does
+        // the GL bind, which we bypass), and AbstractTexture.setFilter skips rebinding when
+        // the filter is unchanged. Bind both textures ourselves so every pass is complete.
+        GlStateManager._activeTexture(GL13C.GL_TEXTURE2);
+        client.gameRenderer.getLightmapTextureManager().enable();
+        GlStateManager._bindTexture(RenderSystem.getShaderTexture(2));
+        // Match the atlas filtering of the vanilla layer this pass replaces: mipmapped
+        // for solid/cutout_mipped/translucent, nearest-texel level 0 for cutout.
+        GlStateManager._activeTexture(GL13C.GL_TEXTURE0);
+        atlas.setFilter(false, mipmap);
+        GlStateManager._bindTexture(atlasId);
+*///?} else {
         GlStateManager._activeTexture(GL13C.GL_TEXTURE2);
         client.gameRenderer.getLightmapTextureManager().enable();
         // Match the atlas filtering of the vanilla layer this pass replaces: mipmapped
         // for solid/cutout_mipped/translucent, nearest-texel level 0 for cutout.
         GlStateManager._activeTexture(GL13C.GL_TEXTURE0);
         atlas.setFilter(false, mipmap);
+        //?}
         return true;
     }
 

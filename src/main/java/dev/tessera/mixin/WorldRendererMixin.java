@@ -11,6 +11,7 @@ import net.minecraft.client.render.RenderLayer;
 import net.minecraft.client.render.WorldRenderer;
 import net.minecraft.client.render.chunk.ChunkBuilder;
 import net.minecraft.client.render.chunk.ChunkRendererRegionBuilder;
+import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.client.world.ClientWorld;
 import net.minecraft.resource.ResourceManager;
 import net.minecraft.util.math.BlockPos;
@@ -36,8 +37,22 @@ public abstract class WorldRendererMixin {
     private MinecraftClient client;
     @Shadow
     private ClientWorld world;
+//? if =1.20.4 {
+    /*@Shadow
+    private ChunkBuilder field_45614;
+*///?} else {
     @Shadow
     private ChunkBuilder chunkBuilder;
+    //?}
+
+    @Unique
+    private ChunkBuilder tessera$chunkBuilder() {
+//? if =1.20.4 {
+        /*return field_45614;
+*///?} else {
+        return chunkBuilder;
+        //?}
+    }
 
     /** Whether our opaque pass drew this frame; gates cancellation of the cutout layers. */
     @Unique
@@ -61,9 +76,23 @@ public abstract class WorldRendererMixin {
      * already drawn in Tessera's translucent buffer, so vanilla's tripwire pass is
      * cancelled whenever Tessera owns terrain.
      */
+//? if >=1.21 {
     @Inject(method = "renderLayer", at = @At("HEAD"), cancellable = true)
     private void tessera$renderLayer(RenderLayer layer, double x, double y, double z,
                                       Matrix4f modelView, Matrix4f projection, CallbackInfo ci) {
+        tessera$handleRenderLayer(layer, x, y, z, modelView, projection, ci);
+    }
+//?} else {
+    /*@Inject(method = "renderLayer", at = @At("HEAD"), cancellable = true)
+    private void tessera$renderLayer(RenderLayer layer, MatrixStack matrices, double x, double y, double z,
+                                      Matrix4f projection, CallbackInfo ci) {
+        tessera$handleRenderLayer(layer, x, y, z, matrices.peek().getPositionMatrix(), projection, ci);
+    }
+    *///?}
+
+    @Unique
+    private void tessera$handleRenderLayer(RenderLayer layer, double x, double y, double z,
+                                           Matrix4f modelView, Matrix4f projection, CallbackInfo ci) {
         TesseraConfig config = TesseraConfig.get();
         if (!config.enabled || !config.replaceVanillaTerrain) {
             return;
@@ -95,13 +124,19 @@ public abstract class WorldRendererMixin {
      * checking {@code needsRebuild()} first so the steady state only reads a boolean per
      * visible chunk and reuses the scratch list. Only active while Tessera owns terrain.
      */
+//? if >=1.20.4 {
     @Inject(method = "updateChunks", at = @At("HEAD"), cancellable = true)
+//?}
     private void tessera$updateChunks(Camera camera, CallbackInfo ci) {
         if (!TesseraRenderer.shouldOverrideVanilla()) {
             return;
         }
         ci.cancel();
+//? if >=1.21.4 {
+        /*Profiler profiler = net.minecraft.util.profiler.Profilers.get();
+*///?} else {
         Profiler profiler = client.getProfiler();
+        //?}
         profiler.push("populate_sections_to_compile");
         LightingProvider lightingProvider = world.getLightingProvider();
         ChunkRendererRegionBuilder regionBuilder = new ChunkRendererRegionBuilder();
@@ -117,10 +152,18 @@ public abstract class WorldRendererMixin {
                 continue;
             }
             BlockPos origin = chunk.getOrigin();
+//? if >=1.21.4 {
+            /*// 1.21.4 gates rebuilds on shouldBuild() (nearby or fully surrounded by
+            // loaded chunks) instead of a per-section lighting check.
+            if (!chunk.shouldBuild()) {
+                continue;
+            }
+*///?} else {
             ChunkSectionPos sectionPos = ChunkSectionPos.from(origin);
             if (!lightingProvider.isLightingEnabled(sectionPos)) {
                 continue;
             }
+            //?}
             boolean important = false;
             if (mode == ChunkBuilderMode.NEARBY) {
                 BlockPos center = origin.add(8, 8, 8);
@@ -130,7 +173,7 @@ public abstract class WorldRendererMixin {
             }
             if (important) {
                 profiler.push("build_near_sync");
-                chunkBuilder.rebuild(chunk, regionBuilder);
+                tessera$chunkBuilder().rebuild(chunk, regionBuilder);
                 chunk.cancelRebuild();
                 profiler.pop();
             } else {
@@ -138,11 +181,11 @@ public abstract class WorldRendererMixin {
             }
         }
         profiler.swap("upload");
-        chunkBuilder.upload();
+        tessera$chunkBuilder().upload();
         profiler.swap("schedule_async_compile");
         for (int i = 0, n = rebuild.size(); i < n; i++) {
             ChunkBuilder.BuiltChunk chunk = rebuild.get(i);
-            chunk.scheduleRebuild(chunkBuilder, regionBuilder);
+            chunk.scheduleRebuild(tessera$chunkBuilder(), regionBuilder);
             chunk.cancelRebuild();
         }
         rebuild.clear();

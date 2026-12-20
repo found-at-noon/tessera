@@ -52,8 +52,15 @@ public final class ChunkRegionCache {
         if (region != null) {
             return region;
         }
+//? if >=1.21 {
         region = new ChunkRendererRegionBuilder()
                 .build(world, ChunkSectionPos.from(sectionX, sectionY, sectionZ));
+//?} else {
+        /*net.minecraft.util.math.BlockPos origin = new net.minecraft.util.math.BlockPos(
+                sectionX << 4, sectionY << 4, sectionZ << 4);
+        region = new ChunkRendererRegionBuilder()
+                .build(world, origin.add(-1, -1, -1), origin.add(16, 16, 16), 1);
+        *///?}
         if (region != null) {
             regions.put(key, region);
         }

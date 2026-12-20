@@ -6,6 +6,7 @@ import dev.tessera.render.chunk.RenderSection;
 import net.minecraft.client.render.chunk.ChunkBuilder;
 import net.minecraft.client.render.chunk.ChunkRendererRegion;
 import net.minecraft.client.render.chunk.ChunkRendererRegionBuilder;
+import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.ChunkSectionPos;
 import net.minecraft.world.World;
 import org.spongepowered.asm.mixin.Mixin;
@@ -28,6 +29,7 @@ public abstract class BuiltChunkMixin implements BuiltChunkAccess {
     @Unique
     private int tessera$addVersion = -1;
 
+//? if >=1.21 {
     @Redirect(
             method = "createRebuildTask",
             at = @At(
@@ -42,6 +44,25 @@ public abstract class BuiltChunkMixin implements BuiltChunkAccess {
         }
         return builder.build(world, sectionPos);
     }
+//?} else {
+    /*@Redirect(
+            method = "createRebuildTask",
+            at = @At(
+                    value = "INVOKE",
+                    target = "Lnet/minecraft/client/render/chunk/ChunkRendererRegionBuilder;build(Lnet/minecraft/world/World;Lnet/minecraft/util/math/BlockPos;Lnet/minecraft/util/math/BlockPos;I)Lnet/minecraft/client/render/chunk/ChunkRendererRegion;"
+            )
+    )
+    private ChunkRendererRegion tessera$reuseRegionSnapshot(ChunkRendererRegionBuilder builder,
+                                                            World world, BlockPos start, BlockPos end, int offset) {
+        if (TesseraRenderer.shouldOverrideVanilla()) {
+            // Vanilla passes origin-1 .. origin+16 around the section; recover the section pos.
+            return TesseraRenderer.get().getRegionForVanilla(world,
+                    ChunkSectionPos.from((start.getX() + 1) >> 4, (start.getY() + 1) >> 4,
+                            (start.getZ() + 1) >> 4));
+        }
+        return builder.build(world, start, end, offset);
+    }
+    *///?}
 
     @Override
     public long tessera$getOriginKey() {

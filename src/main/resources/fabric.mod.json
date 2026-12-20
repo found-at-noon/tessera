@@ -3,7 +3,7 @@
   "id": "tessera",
   "version": "${version}",
   "name": "Tessera",
-  "description": "A from-scratch terrain renderer for Minecraft 1.21.1. Meshes terrain on worker threads and draws each area in a few large GPU calls. Replaces Sodium's chunk pipeline, so it can't run alongside Sodium or other chunk renderers.",
+  "description": "A from-scratch terrain renderer for Minecraft on Fabric. Meshes terrain on worker threads and draws each area in a few large GPU calls. Replaces Sodium's chunk pipeline, so it can't run alongside Sodium or other chunk renderers.",
   "icon": "assets/tessera/icon.png",
   "authors": [
     "Noon"
@@ -19,12 +19,16 @@
     {
       "config": "tessera.mixins.json",
       "environment": "client"
+    },
+    {
+      "config": "${extraMixin}",
+      "environment": "client"
     }
   ],
   "depends": {
-    "fabricloader": ">=0.16.0",
-    "minecraft": "1.21.1",
-    "java": ">=21",
+    "fabricloader": ">=0.16.14",
+    "minecraft": "${minecraft}",
+    "java": ">=${java}",
     "fabric-api": "*"
   }
 }

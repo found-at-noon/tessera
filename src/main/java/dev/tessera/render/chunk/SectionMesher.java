@@ -104,7 +104,7 @@ public final class SectionMesher {
                         // cube with no fluid and all six neighbours are opaque full cubes,
                         // none of its faces can be visible. Skipping the model pipeline here
                         // avoids most of the work in underground sections.
-                        if (state.isOpaqueFullCube(region, pos)) {
+                        if (VanillaChunkBridge.isOpaqueFullCube(state, region, pos)) {
                             if (state.getFluidState().isEmpty()
                                     && isFullyOccluded(region, pos, neighbour)) {
                                 continue;
@@ -156,7 +156,11 @@ public final class SectionMesher {
         Block block = state.getBlock();
         return block == Blocks.SEAGRASS || block == Blocks.TALL_SEAGRASS
                 || block == Blocks.KELP || block == Blocks.KELP_PLANT
+//? if >=1.20.3 {
                 || block == Blocks.SHORT_GRASS || block == Blocks.TALL_GRASS
+//?} else {
+                /*|| block == Blocks.GRASS || block == Blocks.TALL_GRASS
+                *///?}
                 || block == Blocks.FERN || block == Blocks.LARGE_FERN;
     }
 
@@ -167,7 +171,7 @@ public final class SectionMesher {
         int z = pos.getZ();
         for (Direction direction : DIRECTIONS) {
             neighbour.set(x + direction.getOffsetX(), y + direction.getOffsetY(), z + direction.getOffsetZ());
-            if (!region.getBlockState(neighbour).isOpaqueFullCube(region, neighbour)) {
+            if (!VanillaChunkBridge.isOpaqueFullCube(region.getBlockState(neighbour), region, neighbour)) {
                 return false;
             }
         }

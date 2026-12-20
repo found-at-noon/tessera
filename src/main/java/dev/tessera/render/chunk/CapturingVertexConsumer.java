@@ -29,18 +29,46 @@ public final class CapturingVertexConsumer implements VertexConsumer {
         this.out = out;
     }
 
+//? if >=1.21 {
     @Override
     public VertexConsumer vertex(float x, float y, float z) {
         flush();
         // Section-local coordinates: do not subtract the section's world origin.
-        // (BlockModelRenderer uses a matrix translated by the local x/y/z, and
-        // FluidRenderer uses pos & 15, so x/y/z are already 0..16.)
         this.x = x;
         this.y = y;
         this.z = z;
         pending = true;
         return this;
     }
+//?} else {
+    /*@Override
+    public VertexConsumer vertex(double x, double y, double z) {
+        flush();
+        // Section-local coordinates: do not subtract the section's world origin.
+        // (BlockModelRenderer uses a matrix translated by the local x/y/z, and
+        // FluidRenderer uses pos & 15, so x/y/z are already 0..16.)
+        this.x = (float) x;
+        this.y = (float) y;
+        this.z = (float) z;
+        pending = true;
+        return this;
+    }
+
+    @Override
+    public void fixedColor(int red, int green, int blue, int alpha) {
+        // not used by terrain meshing
+    }
+
+    @Override
+    public void unfixColor() {
+        // not used by terrain meshing
+    }
+
+    @Override
+    public void next() {
+        flush();
+    }
+    *///?}
 
     @Override
     public VertexConsumer color(int red, int green, int blue, int alpha) {

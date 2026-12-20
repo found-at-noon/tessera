@@ -34,7 +34,9 @@ Tessera intercepts `WorldRenderer.renderLayer` and draws the chunk layers itself
 ## Project layout
 
 ```
-src/main/java/dev/tessera/
+settings.gradle.kts, stonecutter.gradle.kts, build.gradle.kts
+                                  Gradle + Stonecutter setup and per-version targets (Yarn, Fabric API, Java)
+src/main/java/dev/tessera/        shared source; version-specific bits use `//? if ...` conditionals
   TesseraClient.java              entrypoint, registers chunk events
   config/TesseraConfig.java       config/tessera.json
   mixin/                          renderLayer hook, block-entity-only build, dirty tracking
@@ -44,8 +46,11 @@ src/main/java/dev/tessera/
   render/vertex/                  vertex layout constants and CPU mesh buffers (includes the far-LOD filter)
 src/main/resources/
   fabric.mod.json, tessera.mixins.json
+  tessera.modern.mixins.json      extra config for 1.21.x (SectionBuilderMixin)
+  tessera.legacy.mixins.json      extra config for 1.20.x (RebuildTask and RenderData mixins)
   assets/tessera/shaders/         terrain.vert, terrain.frag, terrain_cell.vert, terrain_solid.frag
   assets/tessera/icon.png         mod icon
+versions/<mc version>/            Stonecutter-generated per-version sources and build output
 docs/
   TECHNICAL.md                    this file
   BRAND.md                        colours, icon and tone
@@ -55,15 +60,74 @@ docs/
 ## Building
 
 Requires **JDK 21**. A Gradle wrapper is included; Loom downloads Minecraft itself.
+[Stonecutter](https://stonecutter.kikugie.dev/) 0.7.11 builds the shared source against
+every supported version.
+
+| Minecraft | Yarn mappings | Fabric API | Java |
+| --- | --- | --- | --- |
+| 1.21.1 | `1.21.1+build.3` | `0.102.0+1.21.1` | 21 |
+| 1.21.4 | `1.21.4+build.8` | `0.119.4+1.21.4` | 21 |
+| 1.20.1 | `1.20.1+build.10` | `0.92.13+1.20.1` | 17 |
+| 1.20.4 | `1.20.4+build.3` | `0.97.3+1.20.4` | 17 |
+
+Fabric Loader `0.16.14` is used for every target. Targets live in `build.gradle.kts`, and the
+version list lives in `settings.gradle.kts`. The root property files hold `mod_version`
+(currently `0.4.34`). `fabric.mod.json` and the mixin configs are expanded per target:
+`${minecraft}`, `${java}`, `${extraMixin}` and `${mixinCompat}` are filled in from the target
+table, so 1.20.x declares Java 17 and loads `tessera.legacy.mixins.json`.
 
 ```powershell
 $env:JAVA_HOME = "C:\path\to\jdk-21"
-.\gradlew.bat build          # -> build/libs/tessera-0.4.34.jar
-.\gradlew.bat runClient      # launches a dev client (needs a GPU and display)
+.\gradlew.bat build                     # builds every target
+.\gradlew.bat Set active project to 1.21.4
+.\gradlew.bat :1.21.4:build             # -> versions/1.21.4/build/libs/tessera-0.4.34+1.21.4.jar
+.\gradlew.bat :1.21.4:runClient         # dev client for that version
 ```
 
-Versions are set in `gradle.properties`: Minecraft `1.21.1`, Yarn `1.21.1+build.3`,
-Fabric Loader `0.16.5`, Fabric API `0.102.0+1.21.1`, and the mod version `0.4.34`.
+Run `Set active project` as its own command before building (not in the same Gradle call).
+Run `.\gradlew.bat Reset active project` (sets 1.21.1) before making a commit.
+
+### Version-specific source
+
+Differences between Minecraft versions are handled with Stonecutter conditionals inside the
+shared `src/` tree, for example:
+
+```java
+//? if >=1.21.4 {
+/*newApi();
+*///?} else {
+oldApi();
+//?}
+```
+
+The active branch is uncommented in the generated file under
+`versions/<mc version>/build/generated/stonecutter/`. Notable 1.21.4 differences:
+
+- **Fog uniforms** come from `RenderSystem.getShaderFog()` (a `Fog` object).
+- **Profiler** is accessed through `Profilers.get()`.
+- **Texture binding:** `RenderSystem.setShaderTexture` only records ids and
+  `AbstractTexture.setFilter` skips binding when the filter is unchanged, so `bindPass`
+  binds the lightmap (unit 2) and block atlas (unit 0) explicitly.
+- **Chunk rebuilds:** vanilla gates `updateChunks` on `BuiltChunk.shouldBuild()` instead of
+  the old per-section lighting check; Tessera's override mirrors this.
+- **Block occlusion** is queried with `BlockState.isOpaqueFullCube()` (no view/position
+  arguments).
+
+Notable 1.20.x differences:
+
+- **No `SectionBuilder`:** before 1.21, `ChunkBuilder$BuiltChunk$RebuildTask.render` builds
+  section meshes directly. `TesseraRebuildTaskMixin` cancels that meshing while Tessera owns
+  terrain and calls `VanillaChunkBridge.populate(...)` to build only the occlusion graph and
+  block-entity data that vanilla still uses. `TesseraRenderDataAccess` exposes the private
+  `RenderData` for it.
+- **Vertex consumer:** the 1.20 block/fluid pipeline uses `vertex(double, double, double)`
+  plus `fixedColor`/`unfixColor`/`next`; 1.21 uses `vertex(float, float, float)`.
+- **Block names:** short grass is `Blocks.GRASS` before 1.20.3 and `Blocks.SHORT_GRASS` from
+  1.20.3 on.
+- **Render layer hook:** 1.20.1 passes a `MatrixStack` to `WorldRenderer.renderLayer`; 1.20.4
+  keeps the 1.21-style matrix arguments.
+- **Rebuild scheduling:** `WorldRendererMixin` leaves `updateChunks` to vanilla on 1.20.1
+  (its layout differs from 1.20.4+); the override is active from 1.20.4 onward.
 
 ## Config keys not yet read
 

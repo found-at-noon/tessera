@@ -1,3 +1,4 @@
+//? if >=1.21 {
 package dev.tessera.mixin;
 
 import com.mojang.blaze3d.systems.VertexSorter;
@@ -14,11 +15,9 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(SectionBuilder.class)
 public abstract class SectionBuilderMixin {
-    /**
-     * While Tessera owns terrain, vanilla's chunk rebuild tasks skip their meshing
-     * entirely (no vertex buffers, no model pass) and only rebuild the block-entity
-     * lists that vanilla still renders.
-     */
+    // While Tessera owns terrain, vanilla's chunk rebuild tasks skip their meshing
+    // entirely (no vertex buffers, no model pass) and only rebuild the block-entity
+    // lists that vanilla still renders.
     @Inject(method = "build", at = @At("HEAD"), cancellable = true)
     private void tessera$build(ChunkSectionPos sectionPos, ChunkRendererRegion renderRegion,
                                VertexSorter vertexSorter, BlockBufferAllocatorStorage allocatorStorage,
@@ -28,3 +27,4 @@ public abstract class SectionBuilderMixin {
         }
     }
 }
+//?}
