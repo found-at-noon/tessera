@@ -1,7 +1,5 @@
 # Tessera
 
-<img src="assets/icon.svg" width="128" align="right" alt="Tessera icon">
-
 A from-scratch terrain renderer for **Minecraft 1.21.1 on Fabric**, in the spirit of Sodium.
 Tessera takes over all chunk-layer drawing and replaces vanilla's chunk mesher.
 
