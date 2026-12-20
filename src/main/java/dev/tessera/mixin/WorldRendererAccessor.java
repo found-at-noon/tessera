@@ -17,13 +17,14 @@ public interface WorldRendererAccessor {
     // 1.21+ calls builtChunks).
 //? if >=1.21 {
     @Accessor("builtChunks")
+    ObjectArrayList<ChunkBuilder.BuiltChunk> tessera$getBuiltChunks();
 //?} else if >=1.20.4 {
     /*@Accessor("field_45616")
-*///?} else {
-    /*// 1.20.1 stores its visible chunks as ChunkInfo wrappers in chunkInfos. The generic
-    // type is widened to ObjectArrayList so the accessor descriptor matches the field;
-    // this method is never called on 1.20.1 (see WorldRendererMixin#updateChunks).
-    @Accessor("chunkInfos")
-    *///?}
     ObjectArrayList<ChunkBuilder.BuiltChunk> tessera$getBuiltChunks();
+*///?} else {
+    /*// 1.20.1 stores its visible chunks as ChunkInfo wrappers in chunkInfos; unwrap them
+    // through ChunkInfoAccessor (see TesseraRenderer#visibleBuiltChunks).
+    @Accessor("chunkInfos")
+    ObjectArrayList<?> tessera$getVisibleChunkInfos();
+    *///?}
 }

@@ -904,8 +904,7 @@ public final class TesseraRenderer {
      */
     private void prepareFrame(MinecraftClient client, double camX, double camY, double camZ,
                               double maxDistSq) {
-        ObjectArrayList<ChunkBuilder.BuiltChunk> built =
-                ((WorldRendererAccessor) client.worldRenderer).tessera$getBuiltChunks();
+        ObjectArrayList<ChunkBuilder.BuiltChunk> built = visibleBuiltChunks(client.worldRenderer);
         int builtSize = built.size();
         if (!framePrepared
                 || builtSize != lastBuiltSize
@@ -935,6 +934,23 @@ public final class TesseraRenderer {
             lastClassifyLodDistSq = lodDistSq;
             classificationDirty = false;
         }
+    }
+
+    /** Scratch list of visible built chunks for 1.20.1, where vanilla wraps them in ChunkInfo. */
+    private final ObjectArrayList<ChunkBuilder.BuiltChunk> builtChunksScratch = new ObjectArrayList<>();
+
+    /** Returns vanilla's current visible built-chunk list for this renderer version. */
+    public ObjectArrayList<ChunkBuilder.BuiltChunk> visibleBuiltChunks(WorldRenderer worldRenderer) {
+//? if >=1.20.4 {
+        return ((WorldRendererAccessor) worldRenderer).tessera$getBuiltChunks();
+//?} else {
+        /*ObjectArrayList<?> infos = ((WorldRendererAccessor) worldRenderer).tessera$getVisibleChunkInfos();
+        builtChunksScratch.clear();
+        for (int i = 0, n = infos.size(); i < n; i++) {
+            builtChunksScratch.add(((dev.tessera.mixin.ChunkInfoAccessor) infos.get(i)).tessera$getChunk());
+        }
+        return builtChunksScratch;
+        *///?}
     }
 
     private void collectFrameCandidates(ObjectArrayList<ChunkBuilder.BuiltChunk> built) {

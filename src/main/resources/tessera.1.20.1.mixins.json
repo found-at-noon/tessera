@@ -1,0 +1,13 @@
+{
+  "required": true,
+  "package": "dev.tessera.mixin",
+  "compatibilityLevel": "${mixinCompat}",
+  "client": [
+    "TesseraRebuildTaskMixin",
+    "TesseraRenderDataAccess",
+    "ChunkInfoAccessor"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

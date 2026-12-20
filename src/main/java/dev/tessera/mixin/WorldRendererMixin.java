@@ -144,7 +144,7 @@ public abstract class WorldRendererMixin {
         List<ChunkBuilder.BuiltChunk> rebuild = tessera$rebuildList;
         rebuild.clear();
         ObjectArrayList<ChunkBuilder.BuiltChunk> built =
-                ((WorldRendererAccessor) (Object) this).tessera$getBuiltChunks();
+                TesseraRenderer.get().visibleBuiltChunks((WorldRenderer) (Object) this);
         ChunkBuilderMode mode = client.options.getChunkBuilderMode().getValue();
         for (int i = 0, size = built.size(); i < size; i++) {
             ChunkBuilder.BuiltChunk chunk = built.get(i);

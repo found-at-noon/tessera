@@ -27,11 +27,15 @@ repositories {
 dependencies {
     minecraft("com.mojang:minecraft:$mcVersion")
     mappings("net.fabricmc:yarn:${target.yarn}:v2")
-    modImplementation("net.fabricmc:fabric-loader:0.16.5")
+    modImplementation("net.fabricmc:fabric-loader:0.16.14")
     modImplementation("net.fabricmc.fabric-api:fabric-api:${target.fabricApi}")
 }
 
-val extraMixin = if (mcVersion.startsWith("1.20.")) "tessera.legacy.mixins.json" else "tessera.modern.mixins.json"
+val extraMixin = when {
+    mcVersion == "1.20.1" -> "tessera.1.20.1.mixins.json"
+    mcVersion.startsWith("1.20.") -> "tessera.legacy.mixins.json"
+    else -> "tessera.modern.mixins.json"
+}
 val mixinCompat = if (target.java == 17) "JAVA_17" else "JAVA_21"
 
 tasks.processResources {

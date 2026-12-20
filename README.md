@@ -8,8 +8,8 @@ Tessera is a terrain renderer for **Minecraft on Fabric** (currently **1.21.4**,
 **1.20.4** and **1.20.1**). It draws the ground, water, and plants with its own pipeline, in
 place of Sodium's chunk renderer.
 
-**Status: finished for 1.21.1; 1.21.4 tested in game.** 1.20.4 and 1.20.1 build from the
-same source with [Stonecutter](https://stonecutter.kikugie.dev/) and are being tested.
+**Status: finished for 1.21.1; 1.21.4, 1.20.4 and 1.20.1 build from the same source with
+[Stonecutter](https://stonecutter.kikugie.dev/) and are tested in game.**
 
 ## What it does
 

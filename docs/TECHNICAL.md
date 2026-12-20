@@ -47,7 +47,8 @@ src/main/java/dev/tessera/        shared source; version-specific bits use `//? 
 src/main/resources/
   fabric.mod.json, tessera.mixins.json
   tessera.modern.mixins.json      extra config for 1.21.x (SectionBuilderMixin)
-  tessera.legacy.mixins.json      extra config for 1.20.x (RebuildTask and RenderData mixins)
+  tessera.legacy.mixins.json      extra config for 1.20.4 (RebuildTask and RenderData mixins)
+  tessera.1.20.1.mixins.json      extra config for 1.20.1 (as above plus ChunkInfoAccessor)
   assets/tessera/shaders/         terrain.vert, terrain.frag, terrain_cell.vert, terrain_solid.frag
   assets/tessera/icon.png         mod icon
 versions/<mc version>/            Stonecutter-generated per-version sources and build output
@@ -74,7 +75,8 @@ Fabric Loader `0.16.14` is used for every target. Targets live in `build.gradle.
 version list lives in `settings.gradle.kts`. The root property files hold `mod_version`
 (currently `0.4.34`). `fabric.mod.json` and the mixin configs are expanded per target:
 `${minecraft}`, `${java}`, `${extraMixin}` and `${mixinCompat}` are filled in from the target
-table, so 1.20.x declares Java 17 and loads `tessera.legacy.mixins.json`.
+table; 1.20.x declares Java 17, with 1.20.4 loading `tessera.legacy.mixins.json` and 1.20.1
+loading `tessera.1.20.1.mixins.json`.
 
 ```powershell
 $env:JAVA_HOME = "C:\path\to\jdk-21"
@@ -124,6 +126,9 @@ Notable 1.20.x differences:
   plus `fixedColor`/`unfixColor`/`next`; 1.21 uses `vertex(float, float, float)`.
 - **Block names:** short grass is `Blocks.GRASS` before 1.20.3 and `Blocks.SHORT_GRASS` from
   1.20.3 on.
+- **Visible chunk list:** 1.20.1 wraps each visible `BuiltChunk` in a `ChunkInfo` inside
+  `chunkInfos`; `ChunkInfoAccessor` unwraps its `chunk` field. 1.20.4 and newer expose a
+  flat `BuiltChunk` list.
 - **Render layer hook:** 1.20.1 passes a `MatrixStack` to `WorldRenderer.renderLayer`; 1.20.4
   keeps the 1.21-style matrix arguments.
 - **Rebuild scheduling:** `WorldRendererMixin` leaves `updateChunks` to vanilla on 1.20.1
