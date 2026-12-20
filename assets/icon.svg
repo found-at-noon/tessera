@@ -1,26 +1,55 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
-  <rect width="256" height="256" rx="48" fill="#1e2225"/>
-  <g>
-    <rect x="22" y="166" width="32" height="32" rx="6" fill="#5f7a8c"/>
-    <rect x="22" y="202" width="32" height="32" rx="6" fill="#5f7a8c"/>
-    <rect x="58" y="130" width="32" height="32" rx="6" fill="#7f9a82"/>
-    <rect x="58" y="166" width="32" height="32" rx="6" fill="#7f9a82"/>
-    <rect x="58" y="202" width="32" height="32" rx="6" fill="#5f7866"/>
-    <rect x="94" y="94" width="32" height="32" rx="6" fill="#a9bfa0"/>
-    <rect x="94" y="130" width="32" height="32" rx="6" fill="#7f9a82"/>
-    <rect x="94" y="166" width="32" height="32" rx="6" fill="#7f9a82"/>
-    <rect x="94" y="202" width="32" height="32" rx="6" fill="#5f7866"/>
-    <rect x="130" y="58" width="32" height="32" rx="6" fill="#a9bfa0"/>
-    <rect x="130" y="94" width="32" height="32" rx="6" fill="#a9bfa0"/>
-    <rect x="130" y="130" width="32" height="32" rx="6" fill="#7f9a82"/>
-    <rect x="130" y="166" width="32" height="32" rx="6" fill="#7f9a82"/>
-    <rect x="130" y="202" width="32" height="32" rx="6" fill="#5f7866"/>
-    <rect x="166" y="94" width="32" height="32" rx="6" fill="#a9bfa0"/>
-    <rect x="166" y="130" width="32" height="32" rx="6" fill="#7f9a82"/>
-    <rect x="166" y="166" width="32" height="32" rx="6" fill="#7f9a82"/>
-    <rect x="166" y="202" width="32" height="32" rx="6" fill="#5f7866"/>
-    <rect x="202" y="130" width="32" height="32" rx="6" fill="#7f9a82"/>
-    <rect x="202" y="166" width="32" height="32" rx="6" fill="#7f9a82"/>
-    <rect x="202" y="202" width="32" height="32" rx="6" fill="#5f7866"/>
-  </g>
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="38%" r="75%">
+      <stop offset="0" stop-color="#A24DFF"/>
+      <stop offset="0.55" stop-color="#5418C7"/>
+      <stop offset="1" stop-color="#1B0660"/>
+    </radialGradient>
+    <filter id="glow" x="-60%" y="-60%" width="220%" height="220%">
+      <feGaussianBlur stdDeviation="9"/>
+    </filter>
+  </defs>
+
+  <rect x="6" y="6" width="244" height="244" rx="54" fill="url(#bg)" stroke="#FFD400" stroke-width="8"/>
+  <rect x="22" y="22" width="212" height="212" rx="40" fill="none" stroke="#FFFFFF" stroke-opacity="0.22" stroke-width="2"/>
+
+  <circle cx="128" cy="104" r="62" fill="#7DF3FF" opacity="0.75" filter="url(#glow)"/>
+  <ellipse cx="128" cy="206" rx="74" ry="10" fill="#0A0230" opacity="0.45"/>
+
+  <!-- back grass block -->
+  <polygon points="128,62 172,84 128,106 84,84" fill="#7CF04A"/>
+  <polygon points="84,84 128,106 128,154 84,132" fill="#8A5528"/>
+  <polygon points="128,106 172,84 172,132 128,154" fill="#B57A43"/>
+  <polygon points="84,84 128,106 128,116 84,94" fill="#4FC232"/>
+  <polygon points="128,106 172,84 172,94 128,116" fill="#5FD13A"/>
+
+  <!-- left grass block -->
+  <polygon points="40,106 84,128 84,176 40,154" fill="#8A5528"/>
+  <polygon points="84,128 128,106 128,154 84,176" fill="#B57A43"/>
+  <polygon points="84,84 128,106 84,128 40,106" fill="#7CF04A"/>
+  <polygon points="40,106 84,128 84,138 40,116" fill="#4FC232"/>
+  <polygon points="84,128 128,106 128,116 84,138" fill="#5FD13A"/>
+
+  <!-- right grass block -->
+  <polygon points="128,106 172,128 172,176 128,154" fill="#8A5528"/>
+  <polygon points="172,128 216,106 216,154 172,176" fill="#B57A43"/>
+  <polygon points="172,84 216,106 172,128 128,106" fill="#7CF04A"/>
+  <polygon points="128,106 172,128 172,138 128,116" fill="#4FC232"/>
+  <polygon points="172,128 216,106 216,116 172,138" fill="#5FD13A"/>
+
+  <!-- front grass block -->
+  <polygon points="84,128 128,150 128,198 84,176" fill="#8A5528"/>
+  <polygon points="128,150 172,128 172,176 128,198" fill="#B57A43"/>
+  <polygon points="128,106 172,128 128,150 84,128" fill="#7CF04A"/>
+  <polygon points="84,128 128,150 128,160 84,138" fill="#4FC232"/>
+  <polygon points="128,150 172,128 172,138 128,160" fill="#5FD13A"/>
+
+  <!-- glowing crystal block on top -->
+  <polygon points="84,80 128,102 128,150 84,128" fill="#2AB7E3"/>
+  <polygon points="128,102 172,80 172,128 128,150" fill="#137FB0"/>
+  <polygon points="128,58 172,80 128,102 84,80" fill="#A6FBFF" stroke="#E8FFFF" stroke-width="2" stroke-linejoin="round"/>
+
+  <!-- sparkles -->
+  <path d="M208,33 Q208,46 221,46 Q208,46 208,59 Q208,46 195,46 Q208,46 208,33 Z" fill="#FFFFFF"/>
+  <path d="M46,197 Q46,206 55,206 Q46,206 46,215 Q46,206 37,206 Q46,206 46,197 Z" fill="#FFF3A0"/>
 </svg>
