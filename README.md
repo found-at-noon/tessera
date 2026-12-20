@@ -1,11 +1,26 @@
+<p align="center">
+  <img src="docs/images/banner.png" alt="Tessera: a terrain renderer for Minecraft 1.21.1 on Fabric" width="800">
+</p>
+
 # Tessera
 
-A from-scratch terrain renderer for **Minecraft 1.21.1 on Fabric**, in the spirit of Sodium.
-Tessera takes over all chunk-layer drawing and replaces vanilla's chunk mesher.
+Tessera is a terrain renderer for **Minecraft 1.21.1 on Fabric**. It draws the ground, water,
+and plants with its own pipeline, in place of Sodium's chunk renderer.
 
 **Status: finished.** Final version 0.4.34.
 
-## Results
+## What it does
+
+- **Draws the terrain itself.** Solid blocks and plants are drawn in one pass, and water,
+  ice and glass in a second, transparent pass.
+- **Builds terrain in the background.** New terrain is prepared on worker threads, so
+  the game doesn't stall while you move through the world.
+- **Keeps the rest of the world working.** Chests, signs and banners still render the
+  normal way.
+- **Changes one thing on purpose.** Distant seagrass, kelp, grass and ferns use a lighter
+  mesh beyond 96 blocks. Everything else looks the same as the full renderer.
+
+## Performance
 
 Measured in a live client at the same camera position, with full visuals, frozen noon,
 and the FPS cap off. Hardware: Ryzen 7 9800X3D, RTX 4070 SUPER, 2560 x 1440.
@@ -17,98 +32,100 @@ and the FPS cap off. Hardware: Ryzen 7 9800X3D, RTX 4070 SUPER, 2560 x 1440.
 | Tessera 0.4.34 | about 1009 | 33 five-second windows, range 863 to 1089 |
 
 These are single-session averages at one position, so treat the three as roughly equal.
-At full visuals Tessera is at parity with Sodium and OneClient. The only deliberate visual
-change is the far vegetation LOD (on by default at 96 blocks, see below).
+At full visuals, Tessera is at parity with Sodium and OneClient.
 
-## How it works
+## Requirements
 
-Tessera intercepts `WorldRenderer.renderLayer` and draws the chunk layers itself:
+- **Minecraft 1.21.1.** Tessera is pinned to this exact version and won't load on other
+  1.21.x releases.
+- **Fabric Loader 0.16.0 or newer.**
+- **Fabric API** for 1.21.1.
+- **Java 21.**
+- **Client only.** Install it on your game client. Servers don't need it.
 
-- **Opaque pass:** solid and cutout-mipped geometry with the mipmapped atlas (alpha cutoff
-  0.5, matching vanilla's `cutout_mipped`), then cutout geometry such as grass, flowers,
-  saplings and torches from the non-mipmapped atlas (alpha cutoff 0.1, matching vanilla's
-  `cutout`). Both vanilla cutout layers are cancelled.
-- **Translucent pass:** water, ice, glass and tripwire, with mipmaps and no alpha discard.
-  Vanilla's `startDrawing()`/`endDrawing()` brackets stay in place so blend state, depth
-  mask and Fabulous framebuffer handling match vanilla.
-- **Block entities:** a mixin on `SectionBuilder.build` makes vanilla build only block
-  entities. Chests, signs and banners keep rendering through vanilla's own pipeline.
+## Incompatibilities
 
-| Area | Implementation |
-| --- | --- |
-| Vertex format | 14 bytes for opaque, cutout and water (cell-local int16 position, uint16 UV, packed block and sky light, RGB). 20 bytes for translucent (world-fixed int32 position, UV, light, RGB). Vanilla's captured vertex colour (AO, tint, shade) is stored as-is. |
-| Batched draws | Opaque, cutout and water geometry live in 128-block cell arenas with a coalescing free list. Each visible cell is one `glMultiDrawElementsBaseVertex` call. Indices use one shared static pattern, so sections store no index data. |
-| Far vegetation LOD | Seagrass, kelp, grass and ferns get a second cutout mesh with one plane removed. Beyond `cutoutLodDistance` (default 96 blocks) sections draw that mesh, which roughly halves the cutout cost at range. |
-| Off-thread meshing | `SectionMesher` runs on a daemon worker pool (cores minus two, at least 2). Workers read from per-column region snapshots, so they never touch live chunk storage. |
-| Upload batching | Finished meshes are uploaded once per frame into shared arenas (`MeshArena`). |
-| Frame budgeting | At most `maxSectionBuildsPerFrame` nearest dirty sections are dispatched per frame. |
-| Culling | Vanilla's occlusion-graph traversal and frustum culling run asynchronously, fed with occlusion graphs Tessera supplies. Opaque sections sort front to back; translucent sections sort back to front. |
-| Translucent sorting | Translucent quads inside each section are sorted back to front by centroid distance and re-uploaded after a rebuild or when the camera moves a block. |
-| Dirty tracking | Chunk load and unload events, a `World#setBlockState` mixin, and a dirty queue, so idle frames never scan the section map. |
-| Custom shaders | GLSL 150. Fog follows vanilla's `fog_distance` rule per vertex. The lightmap is sampled per vertex with `texelFetch`, so all vanilla lightmap states match. |
-| GPU stats | With `logFrameStats` on, ARB_timer_query samples each pass on 1 frame in 20 and logs the GPU time and submitted quads per pass. |
+- **Sodium and other chunk renderers.** Tessera replaces the chunk renderer, so it can't
+  run alongside Sodium or any other chunk renderer. Remove them before installing.
+- **Shader packs (Iris).** Shader packs don't change Tessera's terrain. Other parts of the
+  game can still be affected by them.
 
-## Project layout
+## Installation
 
-```
-src/main/java/dev/tessera/
-  TesseraClient.java              entrypoint, registers chunk events
-  config/TesseraConfig.java       config/tessera.json
-  mixin/                          renderLayer hook, block-entity-only build, dirty tracking
-  render/TesseraRenderer.java     section graph, worker dispatch, upload drain, opaque and translucent passes
-  render/chunk/                   section meshing, region snapshots, cell arenas, vanilla bridge
-  render/gl/                      MeshArena (GPU arena), MeshRange, ShaderProgram
-  render/vertex/                  vertex layout constants and CPU mesh buffers (includes the far-LOD filter)
-src/main/resources/
-  fabric.mod.json, tessera.mixins.json
-  assets/tessera/shaders/         terrain.vert, terrain.frag, terrain_cell.vert, terrain_solid.frag
-```
+1. Install [Fabric Loader](https://fabricmc.net/use/) for Minecraft 1.21.1.
+2. Put Fabric API `0.102.0+1.21.1` in your `mods/` folder.
+3. Put `tessera-0.4.34.jar` in your `mods/` folder.
+4. Remove Sodium and any other chunk renderer from `mods/`.
+5. Launch the game.
 
-## Building
+Tessera creates its settings file, `config/tessera.json`, on first launch.
 
-Requires **JDK 21**. A Gradle wrapper is included; Loom downloads Minecraft itself.
+## Settings
+
+Edit `config/tessera.json` and restart the game. Most changes need a restart, and a few
+take effect straight away (see the last column).
+
+| Setting | Default | What it does | Live? |
+| --- | --- | --- | --- |
+| `enabled` | `true` | Turns Tessera on or off. `false` leaves vanilla rendering alone. | Yes |
+| `replaceVanillaTerrain` | `true` | Tessera draws all terrain. `false` falls back to vanilla terrain, which is useful for comparing. | Yes |
+| `maxSectionBuildsPerFrame` | `24` | How many areas can be rebuilt each frame, nearest first. Lower it to keep frame times steady while flying. | No |
+| `workerThreads` | `0` | Background threads for building terrain. `0` picks cores minus two, with a minimum of two. | No |
+| `threadedMeshing` | `true` | Builds terrain on background threads. `false` builds on the main thread, for debugging. | No |
+| `sectionBuildDistance` | `0` | How far out terrain is built, in chunk sections. `0` follows your render distance. | No |
+| `cutoutDistance` | `0` | Limits how far plants are drawn, in blocks. `0` or negative means no limit. A value like `192` gives more FPS, but distant seagrass disappears and bare seabed shows. | No |
+| `cutoutLodDistance` | `96` | Distance where plants switch to the lighter mesh. `0` or negative keeps the full mesh everywhere. | No |
+| `logFrameStats` | `false` | Writes performance numbers to the log about every five seconds. | Yes |
+
+## FAQ
+
+**Does it change how the world looks?**
+Only the far vegetation mesh, beyond 96 blocks. Everything else is drawn in full.
+
+**Why is `cutoutDistance` set to `0`?**
+At a limited distance, seagrass and kelp stop hiding the seabed's stepped contours, so bare
+ridges show underwater. The default keeps full visuals.
+
+**Will it work with my shader pack?**
+Not for terrain. Iris shader packs don't affect Tessera's terrain.
+
+**Does it work on servers?**
+It's a client-side mod, so only players need to install it.
+
+**Why only Minecraft 1.21.1?**
+Tessera is built against the internal rendering code of that version. Other versions
+would need separate work.
+
+**Something looks wrong.**
+Set `replaceVanillaTerrain` to `false` to compare with vanilla terrain. If the problem
+goes away, report it on the GitHub issues page with your Minecraft version, your Fabric
+Loader version, and your mod list.
+
+## Known limitations
+
+- **Tiny rounding in block positions.** Positions are stored on a fine grid, which isn't
+  visible in normal play.
+- **Tripwire may lose its back faces.** The tripwire is drawn with back-face culling, so
+  some models may look thin from behind.
+- **The far vegetation mesh was checked at one camera position.** It's a visual
+  approximation.
+
+The full technical list is in [docs/TECHNICAL.md](docs/TECHNICAL.md).
+
+## For developers
+
+- [docs/TECHNICAL.md](docs/TECHNICAL.md): how the renderer works, the project layout, and the
+  build steps.
+- [docs/BRAND.md](docs/BRAND.md): the palette, icon and tone used in the project.
+
+Build with JDK 21:
 
 ```powershell
-$env:JAVA_HOME = "C:\path\to\jdk-21"
 .\gradlew.bat build          # -> build/libs/tessera-0.4.34.jar
 .\gradlew.bat runClient      # launches a dev client (needs a GPU and display)
 ```
 
-To install, put `tessera-0.4.34.jar` in `mods/` next to Fabric API for 1.21.1
-(`0.102.0+1.21.1`). The mod is pinned to Minecraft `1.21.1` exactly and will not load on
-other 1.21.x releases.
-
-Tessera replaces the chunk renderer, so it can't run alongside Sodium or other chunk
-renderers, and shader packs (Iris) don't affect its terrain.
-
-## Config (`config/tessera.json`)
-
-| Key | Default | Meaning |
-| --- | --- | --- |
-| `enabled` | `true` | Master switch. `false` leaves vanilla completely untouched. |
-| `replaceVanillaTerrain` | `true` | Tessera draws all chunk layers. `false` is a vanilla-only escape hatch. |
-| `maxSectionBuildsPerFrame` | `24` | Dispatch budget per frame (nearest first). |
-| `workerThreads` | `0` | `0` = `max(2, cores - 2)`. Restart required. |
-| `threadedMeshing` | `true` | `false` runs builds inline, for debugging. |
-| `sectionBuildDistance` | `0` | `0` follows the vanilla render distance; otherwise capped to it. |
-| `cutoutDistance` | `0` | Cutout vegetation culling radius in blocks. `0` or negative = unlimited. A limited radius (e.g. `192`) raises FPS but removes distant seagrass and exposes bare seabed at range. |
-| `cutoutLodDistance` | `96` | Far vegetation LOD radius in blocks. `0` or negative = full geometry everywhere. Restart required. |
-| `cullMargin` | `0.5` | Reserved. Not read by the current code. |
-| `logFrameStats` | `false` | When true, logs FPS, per-phase CPU timings and per-pass GPU timings about every 5 seconds. |
-
-## Known limitations
-
-1. **Positions are quantized:** 1/511 block for opaque, cutout and water; 1/64 for
-   translucent. Vanilla model coordinates (1/16 block) are exact. Fluid insets of 0.001
-   block are rounded, which is harmless with LEQUAL depth testing.
-2. **Tripwire is drawn in the translucent pass with back-face culling on.** Vanilla's
-   tripwire layer disables culling, so cross-plane models may lose their back faces.
-3. **Vanilla's block-entity rebuild still scans all 4096 blocks of a section** to collect
-   block entities and the occlusion graph.
-4. **Config is read at startup,** except for `enabled`, `replaceVanillaTerrain` and
-   `logFrameStats`.
-5. **The far vegetation LOD is a visual approximation,** checked against screenshots at
-   one camera position.
+Source: https://github.com/found-at-noon/tessera
 
 ## License
 
